@@ -42,6 +42,32 @@ Content-Type: application/json
 ### Delete an application
 DELETE {{JobTracker.Api_HostAddress}}/api/applications/1
 
+### Delete a missing application (404 ProblemDetails)
+DELETE {{JobTracker.Api_HostAddress}}/api/applications/999
+
+### Invalid request (400 with every validation error)
+POST {{JobTracker.Api_HostAddress}}/api/applications
+Content-Type: application/json
+
+{
+  "company": "",
+  "role": "",
+  "dateApplied": "2030-01-01",
+  "salaryMin": 90000,
+  "salaryMax": 10
+}
+
+### Malformed body (400)
+POST {{JobTracker.Api_HostAddress}}/api/applications
+Content-Type: application/json
+
+{
+  "company": "Xero",
+  "role": "Developer",
+  "dateApplied": "2026-12-01",
+  "status": "NotARealStatus"
+}
+
 ### Stats
 GET {{JobTracker.Api_HostAddress}}/api/stats
 Accept: application/json

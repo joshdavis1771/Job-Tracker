@@ -23,7 +23,18 @@ builder.Services.AddDbContext<JobTrackerDbContext>(options => options.UseSqlite(
 builder.Services.AddScoped<IJobApplicationRepository, EfJobApplicationRepository>();
 builder.Services.AddSingleton<StatsService>();
 
+// Error responses use the standard ProblemDetails JSON shape, and exceptions are handled in one place.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var app = builder.Build();
+
+// Catches exceptions thrown anywhere below and passes them to GlobalExceptionHandler,
+// so clients never see a stack trace.
+app.UseExceptionHandler();
+
+// Turns empty error responses (like a bare 404) into ProblemDetails JSON too.
+app.UseStatusCodePages();
 
 // Create the database and apply any pending migrations on startup,
 // so anyone cloning the repo can just `dotnet run`.

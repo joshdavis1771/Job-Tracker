@@ -22,30 +22,22 @@ public class EfJobApplicationRepository(JobTrackerDbContext db) : IJobApplicatio
         return app;
     }
 
-    public async Task<bool> UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
-        var existing = await db.Applications.FindAsync([app.Id], cancellationToken);
-        if (existing is null)
-        {
-            return false;
-        }
+        var existing = await db.Applications.FindAsync([app.Id], cancellationToken)
+            ?? throw new ApplicationNotFoundException(app.Id);
 
         // Copy every property value from app onto the tracked entity, then save.
         db.Entry(existing).CurrentValues.SetValues(app);
         await db.SaveChangesAsync(cancellationToken);
-        return true;
     }
 
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var existing = await db.Applications.FindAsync([id], cancellationToken);
-        if (existing is null)
-        {
-            return false;
-        }
+        var existing = await db.Applications.FindAsync([id], cancellationToken)
+            ?? throw new ApplicationNotFoundException(id);
 
         db.Applications.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
-        return true;
     }
 }
