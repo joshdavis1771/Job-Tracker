@@ -6,53 +6,57 @@ public class InMemoryJobApplicationRepository : IJobApplicationRepository
     private readonly Lock _lock = new();
     private int _nextId = 1;
 
-    public IReadOnlyList<JobApplication> GetAll()
+    // Nothing here actually waits on I/O, so each method finishes immediately and
+    // wraps its result in a completed Task (like Promise.resolve(value) in JS).
+
+    public Task<IReadOnlyList<JobApplication>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
             // Return a copy so callers can't change the internal list behind our back.
-            return _applications.ToList();
+            IReadOnlyList<JobApplication> copy = _applications.ToList();
+            return Task.FromResult(copy);
         }
     }
 
-    public JobApplication? GetById(int id)
+    public Task<JobApplication?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
-            return _applications.Find(a => a.Id == id);
+            return Task.FromResult(_applications.Find(a => a.Id == id));
         }
     }
 
-    public JobApplication Add(JobApplication app)
+    public Task<JobApplication> AddAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
             app.Id = _nextId++;
             _applications.Add(app);
-            return app;
+            return Task.FromResult(app);
         }
     }
 
-    public bool Update(JobApplication app)
+    public Task<bool> UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
             int index = _applications.FindIndex(a => a.Id == app.Id);
             if (index == -1)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             _applications[index] = app;
-            return true;
+            return Task.FromResult(true);
         }
     }
 
-    public bool Delete(int id)
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
-            return _applications.RemoveAll(a => a.Id == id) > 0;
+            return Task.FromResult(_applications.RemoveAll(a => a.Id == id) > 0);
         }
     }
 }

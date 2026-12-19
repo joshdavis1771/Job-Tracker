@@ -7,23 +7,24 @@ namespace JobTracker.Api.Data;
 // The DbContext arrives through the constructor (dependency injection).
 public class EfJobApplicationRepository(JobTrackerDbContext db) : IJobApplicationRepository
 {
-    public IReadOnlyList<JobApplication> GetAll() =>
+    public async Task<IReadOnlyList<JobApplication>> GetAllAsync(CancellationToken cancellationToken = default) =>
         // AsNoTracking: read-only query, so EF doesn't need to watch these objects for changes.
-        db.Applications.AsNoTracking().OrderBy(a => a.Id).ToList();
+        await db.Applications.AsNoTracking().OrderBy(a => a.Id).ToListAsync(cancellationToken);
 
-    public JobApplication? GetById(int id) => db.Applications.Find(id);
+    public async Task<JobApplication?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await db.Applications.FindAsync([id], cancellationToken);
 
-    public JobApplication Add(JobApplication app)
+    public async Task<JobApplication> AddAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
         app.Id = 0; // let the database generate the Id
         db.Applications.Add(app);
-        db.SaveChanges();
+        await db.SaveChangesAsync(cancellationToken);
         return app;
     }
 
-    public bool Update(JobApplication app)
+    public async Task<bool> UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
-        var existing = db.Applications.Find(app.Id);
+        var existing = await db.Applications.FindAsync([app.Id], cancellationToken);
         if (existing is null)
         {
             return false;
@@ -31,20 +32,20 @@ public class EfJobApplicationRepository(JobTrackerDbContext db) : IJobApplicatio
 
         // Copy every property value from app onto the tracked entity, then save.
         db.Entry(existing).CurrentValues.SetValues(app);
-        db.SaveChanges();
+        await db.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var existing = db.Applications.Find(id);
+        var existing = await db.Applications.FindAsync([id], cancellationToken);
         if (existing is null)
         {
             return false;
         }
 
         db.Applications.Remove(existing);
-        db.SaveChanges();
+        await db.SaveChangesAsync(cancellationToken);
         return true;
     }
 }

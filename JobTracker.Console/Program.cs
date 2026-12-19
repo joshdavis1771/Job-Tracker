@@ -4,7 +4,7 @@ using JobTracker.Core;
 IJobApplicationRepository repo = new InMemoryJobApplicationRepository();
 
 // The repository assigns each Id, so we don't set it ourselves.
-repo.Add(new JobApplication
+await repo.AddAsync(new JobApplication
 {
     Company = "Xero",
     Role = "Graduate Software Engineer",
@@ -15,7 +15,7 @@ repo.Add(new JobApplication
     SalaryMax = 75000m,
 });
 
-repo.Add(new JobApplication
+await repo.AddAsync(new JobApplication
 {
     Company = "Trade Me",
     Role = "Junior .NET Developer",
@@ -25,7 +25,7 @@ repo.Add(new JobApplication
     Notes = "Referred by a friend"
 });
 
-repo.Add(new JobApplication
+await repo.AddAsync(new JobApplication
 {
     Company = "Fisher & Paykel",
     Role = "Software Developer",
@@ -37,7 +37,7 @@ repo.Add(new JobApplication
 var today = DateOnly.FromDateTime(DateTime.Today);
 
 // Add
-var spark = repo.Add(new JobApplication
+var spark = await repo.AddAsync(new JobApplication
 {
     Company = "Spark",
     Role = "Associate Developer",
@@ -45,26 +45,26 @@ var spark = repo.Add(new JobApplication
     DateApplied = new DateOnly(2026, 12, 10),
     Status = ApplicationStatus.Rejected
 });
-Console.WriteLine($"Added Spark with Id {spark.Id}. Total applications: {repo.GetAll().Count}");
+Console.WriteLine($"Added Spark with Id {spark.Id}. Total applications: {(await repo.GetAllAsync()).Count}");
 
 // Find
-JobApplication? found = repo.GetById(2);
+JobApplication? found = await repo.GetByIdAsync(2);
 Console.WriteLine(found is not null ? $"Found #2: {found.Company}" : "#2 not found");
 
 // Update
 if (found is not null)
 {
     found.Status = ApplicationStatus.Interviewing;
-    repo.Update(found);
+    await repo.UpdateAsync(found);
     Console.WriteLine($"Updated #2 to {found.Status.ToLabel()}");
 }
 
 // Remove
-repo.Delete(spark.Id);
-Console.WriteLine($"Removed Spark. Total applications: {repo.GetAll().Count}");
+await repo.DeleteAsync(spark.Id);
+Console.WriteLine($"Removed Spark. Total applications: {(await repo.GetAllAsync()).Count}");
 Console.WriteLine();
 
-var applications = repo.GetAll();
+var applications = await repo.GetAllAsync();
 
 foreach (var app in applications)
 {

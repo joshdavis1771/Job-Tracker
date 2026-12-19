@@ -29,34 +29,42 @@ public static class ApplicationEndpoints
     // TypedResults is the strongly typed version of Results: same responses, but the
     // return type tells OpenAPI exactly which status codes each endpoint can produce.
 
-    private static Ok<IReadOnlyList<JobApplication>> GetAll(IJobApplicationRepository repo) =>
-        TypedResults.Ok(repo.GetAll());
+    // ASP.NET Core fills in the CancellationToken automatically; it fires if the client disconnects.
 
-    private static Results<Ok<JobApplication>, NotFound> GetById(int id, IJobApplicationRepository repo)
+    private static async Task<Ok<IReadOnlyList<JobApplication>>> GetAll(
+        IJobApplicationRepository repo, CancellationToken ct) =>
+        TypedResults.Ok(await repo.GetAllAsync(ct));
+
+    private static async Task<Results<Ok<JobApplication>, NotFound>> GetById(
+        int id, IJobApplicationRepository repo, CancellationToken ct)
     {
-        var application = repo.GetById(id);
+        var application = await repo.GetByIdAsync(id, ct);
         return application is null ? TypedResults.NotFound() : TypedResults.Ok(application);
     }
 
-    private static Created<JobApplication> Create(JobApplication application, IJobApplicationRepository repo)
+    private static async Task<Created<JobApplication>> Create(
+        JobApplication application, IJobApplicationRepository repo, CancellationToken ct)
     {
-        var created = repo.Add(application);
+        var created = await repo.AddAsync(application, ct);
         return TypedResults.Created($"/api/applications/{created.Id}", created);
     }
 
-    private static Results<Ok<JobApplication>, NotFound> Update(int id, JobApplication application, IJobApplicationRepository repo)
+    private static async Task<Results<Ok<JobApplication>, NotFound>> Update(
+        int id, JobApplication application, IJobApplicationRepository repo, CancellationToken ct)
     {
         // The id in the URL wins over any id in the body.
         application.Id = id;
-        return repo.Update(application) ? TypedResults.Ok(application) : TypedResults.NotFound();
+        return await repo.UpdateAsync(application, ct) ? TypedResults.Ok(application) : TypedResults.NotFound();
     }
 
-    private static Results<NoContent, NotFound> Delete(int id, IJobApplicationRepository repo) =>
-        repo.Delete(id) ? TypedResults.NoContent() : TypedResults.NotFound();
+    private static async Task<Results<NoContent, NotFound>> Delete(
+        int id, IJobApplicationRepository repo, CancellationToken ct) =>
+        await repo.DeleteAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound();
 
-    private static Ok<ApplicationStats> GetStats(IJobApplicationRepository repo, StatsService statsService)
+    private static async Task<Ok<ApplicationStats>> GetStats(
+        IJobApplicationRepository repo, StatsService statsService, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        return TypedResults.Ok(statsService.Build(repo.GetAll(), today));
+        return TypedResults.Ok(statsService.Build(await repo.GetAllAsync(ct), today));
     }
 }
