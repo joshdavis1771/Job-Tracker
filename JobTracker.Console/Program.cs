@@ -38,21 +38,9 @@ var today = DateOnly.FromDateTime(DateTime.Today);
 
 foreach (var app in applications)
 {
-    int daysSinceApplied = today.DayNumber - app.DateApplied.DayNumber;
+    Console.WriteLine($"{app.Role} at {app.Company} | {app.Status.ToLabel()} | {app.DaysSinceApplied(today)} days ago");
 
-    string statusLabel = app.Status switch
-    {
-        ApplicationStatus.Applied => "Applied 📨",
-        ApplicationStatus.Interviewing => "Interviewing 🗣️",
-        ApplicationStatus.Offer => "Offer 🎉",
-        ApplicationStatus.Rejected => "Rejected ❌",
-        ApplicationStatus.Ghosted => "Ghosted 👻",
-        _ => "Unknown"
-    };
-
-    Console.WriteLine($"{app.Role} at {app.Company} | {statusLabel} | {daysSinceApplied} days ago");
-
-    if (app.Status == ApplicationStatus.Applied && daysSinceApplied > 10)
+    if (app.NeedsFollowUp(today))
     {
         Console.WriteLine("   ⏰ Follow up!");
     }
