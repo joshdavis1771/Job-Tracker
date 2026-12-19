@@ -37,26 +37,31 @@ public class InMemoryJobApplicationRepository : IJobApplicationRepository
         }
     }
 
-    public Task<bool> UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(JobApplication app, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
             int index = _applications.FindIndex(a => a.Id == app.Id);
             if (index == -1)
             {
-                return Task.FromResult(false);
+                throw new ApplicationNotFoundException(app.Id);
             }
 
             _applications[index] = app;
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }
     }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
-            return Task.FromResult(_applications.RemoveAll(a => a.Id == id) > 0);
+            if (_applications.RemoveAll(a => a.Id == id) == 0)
+            {
+                throw new ApplicationNotFoundException(id);
+            }
+
+            return Task.CompletedTask;
         }
     }
 }

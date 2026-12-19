@@ -7,8 +7,15 @@ namespace JobTracker.Core;
 public interface IJobApplicationRepository
 {
     Task<IReadOnlyList<JobApplication>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <returns>The application, or null if there's no application with that id.</returns>
     Task<JobApplication?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
     Task<JobApplication> AddAsync(JobApplication app, CancellationToken cancellationToken = default);
-    Task<bool> UpdateAsync(JobApplication app, CancellationToken cancellationToken = default);
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <exception cref="ApplicationNotFoundException">No application has app.Id.</exception>
+    Task UpdateAsync(JobApplication app, CancellationToken cancellationToken = default);
+
+    /// <exception cref="ApplicationNotFoundException">No application has that id.</exception>
+    Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

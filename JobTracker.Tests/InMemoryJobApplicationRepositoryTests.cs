@@ -68,21 +68,21 @@ public class InMemoryJobApplicationRepositoryTests
         changed.Id = added.Id;
         changed.Status = ApplicationStatus.Offer;
 
-        bool updated = await _repo.UpdateAsync(changed);
+        await _repo.UpdateAsync(changed);
 
-        Assert.True(updated);
         Assert.Equal(ApplicationStatus.Offer, (await _repo.GetByIdAsync(added.Id))!.Status);
     }
 
     [Fact]
-    public async Task UpdateAsync_ReturnsFalse_WhenIdDoesNotExist()
+    public async Task UpdateAsync_Throws_WhenIdDoesNotExist()
     {
         var app = NewApplication();
         app.Id = 999;
 
-        bool updated = await _repo.UpdateAsync(app);
+        // Act + Assert: ThrowsAsync checks the right exception type is thrown
+        var ex = await Assert.ThrowsAsync<ApplicationNotFoundException>(() => _repo.UpdateAsync(app));
 
-        Assert.False(updated);
+        Assert.Equal(999, ex.ApplicationId);
     }
 
     [Fact]
@@ -90,18 +90,17 @@ public class InMemoryJobApplicationRepositoryTests
     {
         var added = await _repo.AddAsync(NewApplication());
 
-        bool deleted = await _repo.DeleteAsync(added.Id);
+        await _repo.DeleteAsync(added.Id);
 
-        Assert.True(deleted);
         Assert.Empty(await _repo.GetAllAsync());
         Assert.Null(await _repo.GetByIdAsync(added.Id));
     }
 
     [Fact]
-    public async Task DeleteAsync_ReturnsFalse_WhenIdDoesNotExist()
+    public async Task DeleteAsync_Throws_WhenIdDoesNotExist()
     {
-        bool deleted = await _repo.DeleteAsync(999);
+        var ex = await Assert.ThrowsAsync<ApplicationNotFoundException>(() => _repo.DeleteAsync(999));
 
-        Assert.False(deleted);
+        Assert.Equal(999, ex.ApplicationId);
     }
 }
