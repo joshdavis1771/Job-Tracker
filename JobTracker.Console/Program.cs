@@ -102,3 +102,14 @@ foreach (var status in Enum.GetValues<ApplicationStatus>())
     int count = countsByStatus.TryGetValue(status, out int n) ? n : 0;
     Console.WriteLine($"  {status.ToLabel()}: {count}");
 }
+
+// Stats built with LINQ in StatsService
+var stats = new StatsService().Build(applications, today);
+
+Console.WriteLine();
+Console.WriteLine("Stats:");
+Console.WriteLine($"  Total: {stats.Total}");
+Console.WriteLine($"  Active: {stats.Active}");
+Console.WriteLine($"  Response rate: {stats.ResponseRate:P0}");
+Console.WriteLine($"  Top companies: {string.Join(", ", stats.TopCompanies.Select(c => $"{c.Company} ({c.Applications})"))}");
+Console.WriteLine($"  Waiting over {StatsService.WaitingThresholdDays} days: {stats.WaitingOverTwoWeeks.Count}");
