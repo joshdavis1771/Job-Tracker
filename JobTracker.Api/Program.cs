@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using JobTracker.Api;
+using JobTracker.Api.Data;
 using JobTracker.Core;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,12 +12,25 @@ builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+// The connection string lives in appsettings.json under ConnectionStrings:JobTracker.
+var connectionString = builder.Configuration.GetConnectionString("JobTracker")
+    ?? throw new InvalidOperationException("Connection string 'JobTracker' is missing.");
+builder.Services.AddDbContext<JobTrackerDbContext>(options => options.UseSqlite(connectionString));
+
 // Dependency injection: whenever an endpoint asks for IJobApplicationRepository, give it this.
-// Singleton = one shared instance for the app's lifetime, so the in-memory list survives between requests.
-builder.Services.AddSingleton<IJobApplicationRepository, InMemoryJobApplicationRepository>();
+// Scoped = a new instance per HTTP request, matching the DbContext's lifetime.
+// The endpoints didn't change at all when we swapped from the in-memory version: that's the payoff of the interface.
+builder.Services.AddScoped<IJobApplicationRepository, EfJobApplicationRepository>();
 builder.Services.AddSingleton<StatsService>();
 
 var app = builder.Build();
+
+// Create the database and apply any pending migrations on startup,
+// so anyone cloning the repo can just `dotnet run`.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<JobTrackerDbContext>().Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {
