@@ -16,89 +16,91 @@ public class InMemoryJobApplicationRepositoryTests
         DateApplied = new DateOnly(2026, 12, 1)
     };
 
+    // xUnit tests can be async: return Task and await inside, just like an async Vitest test.
+
     [Fact]
-    public void Add_GivesTheApplicationAnId()
+    public async Task AddAsync_GivesTheApplicationAnId()
     {
         // Arrange
         var app = NewApplication();
 
         // Act
-        var added = _repo.Add(app);
+        var added = await _repo.AddAsync(app);
 
         // Assert
         Assert.Equal(1, added.Id);
-        Assert.Single(_repo.GetAll());
+        Assert.Single(await _repo.GetAllAsync());
     }
 
     [Fact]
-    public void Add_GivesEachApplicationAUniqueId()
+    public async Task AddAsync_GivesEachApplicationAUniqueId()
     {
-        var first = _repo.Add(NewApplication("Xero"));
-        var second = _repo.Add(NewApplication("Trade Me"));
+        var first = await _repo.AddAsync(NewApplication("Xero"));
+        var second = await _repo.AddAsync(NewApplication("Trade Me"));
 
         Assert.NotEqual(first.Id, second.Id);
     }
 
     [Fact]
-    public void GetById_ReturnsTheMatchingApplication()
+    public async Task GetByIdAsync_ReturnsTheMatchingApplication()
     {
-        var added = _repo.Add(NewApplication("Xero"));
+        var added = await _repo.AddAsync(NewApplication("Xero"));
 
-        var found = _repo.GetById(added.Id);
+        var found = await _repo.GetByIdAsync(added.Id);
 
         Assert.NotNull(found);
         Assert.Equal("Xero", found.Company);
     }
 
     [Fact]
-    public void GetById_ReturnsNull_WhenIdDoesNotExist()
+    public async Task GetByIdAsync_ReturnsNull_WhenIdDoesNotExist()
     {
-        var found = _repo.GetById(999);
+        var found = await _repo.GetByIdAsync(999);
 
         Assert.Null(found);
     }
 
     [Fact]
-    public void Update_ChangesTheStoredApplication()
+    public async Task UpdateAsync_ChangesTheStoredApplication()
     {
-        var added = _repo.Add(NewApplication());
+        var added = await _repo.AddAsync(NewApplication());
         var changed = NewApplication();
         changed.Id = added.Id;
         changed.Status = ApplicationStatus.Offer;
 
-        bool updated = _repo.Update(changed);
+        bool updated = await _repo.UpdateAsync(changed);
 
         Assert.True(updated);
-        Assert.Equal(ApplicationStatus.Offer, _repo.GetById(added.Id)!.Status);
+        Assert.Equal(ApplicationStatus.Offer, (await _repo.GetByIdAsync(added.Id))!.Status);
     }
 
     [Fact]
-    public void Update_ReturnsFalse_WhenIdDoesNotExist()
+    public async Task UpdateAsync_ReturnsFalse_WhenIdDoesNotExist()
     {
         var app = NewApplication();
         app.Id = 999;
 
-        bool updated = _repo.Update(app);
+        bool updated = await _repo.UpdateAsync(app);
 
         Assert.False(updated);
     }
 
     [Fact]
-    public void Delete_RemovesTheApplication()
+    public async Task DeleteAsync_RemovesTheApplication()
     {
-        var added = _repo.Add(NewApplication());
+        var added = await _repo.AddAsync(NewApplication());
 
-        bool deleted = _repo.Delete(added.Id);
+        bool deleted = await _repo.DeleteAsync(added.Id);
 
         Assert.True(deleted);
-        Assert.Empty(_repo.GetAll());
-        Assert.Null(_repo.GetById(added.Id));
+        Assert.Empty(await _repo.GetAllAsync());
+        Assert.Null(await _repo.GetByIdAsync(added.Id));
     }
 
     [Fact]
-    public void Delete_ReturnsFalse_WhenIdDoesNotExist()
+    public async Task DeleteAsync_ReturnsFalse_WhenIdDoesNotExist()
     {
-        bool deleted = _repo.Delete(999);
+        bool deleted = await _repo.DeleteAsync(999);
 
         Assert.False(deleted);
     }
