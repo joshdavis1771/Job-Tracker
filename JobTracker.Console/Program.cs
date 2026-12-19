@@ -33,6 +33,31 @@ var app3 = new JobApplication
     Status = ApplicationStatus.Ghosted
 };
 
-Console.WriteLine($"{app1.Role} at {app1.Company}");
-Console.WriteLine($"{app2.Role} at {app2.Company}");
-Console.WriteLine($"{app3.Role} at {app3.Company}");
+JobApplication[] applications = [app1, app2, app3];
+var today = DateOnly.FromDateTime(DateTime.Today);
+
+foreach (var app in applications)
+{
+    int daysSinceApplied = today.DayNumber - app.DateApplied.DayNumber;
+
+    string statusLabel = app.Status switch
+    {
+        ApplicationStatus.Applied => "Applied 📨",
+        ApplicationStatus.Interviewing => "Interviewing 🗣️",
+        ApplicationStatus.Offer => "Offer 🎉",
+        ApplicationStatus.Rejected => "Rejected ❌",
+        ApplicationStatus.Ghosted => "Ghosted 👻",
+        _ => "Unknown"
+    };
+
+    Console.WriteLine($"{app.Role} at {app.Company} | {statusLabel} | {daysSinceApplied} days ago");
+
+    if (app.Status == ApplicationStatus.Applied && daysSinceApplied > 10)
+    {
+        Console.WriteLine("   ⏰ Follow up!");
+    }
+    else
+    {
+        Console.WriteLine("   No action needed");
+    }
+}
